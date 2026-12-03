@@ -56,18 +56,6 @@ def test_cwfid_split_drops_overlap_from_test(tmp_path):
     assert train == [1, 2, 28] and test == [3, 4]
 
 
-def test_cwfid_label_image_colors(tmp_path):
-    from weeddet.io_utils import load_cwfid_label_image
-
-    a = np.zeros((3, 4, 3), dtype=np.uint8)
-    a[0, 0] = (255, 0, 0)   # сорняк
-    a[1, 1] = (0, 255, 0)   # культура
-    p = tmp_path / "l.png"
-    Image.fromarray(a).save(p)
-    lab = load_cwfid_label_image(p)
-    assert lab[0, 0] == 1 and lab[1, 1] == 2 and lab.sum() == 3
-
-
 def test_rgb_roundtrip(tmp_path):
     rng = np.random.default_rng(0)
     img = rng.integers(0, 256, size=(5, 7, 3), dtype=np.uint8)

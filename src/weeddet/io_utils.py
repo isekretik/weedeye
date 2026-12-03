@@ -65,20 +65,6 @@ def load_cwfid_split(path):
     return train, test
 
 
-def load_cwfid_label_image(path) -> np.ndarray:
-    """Попиксельная разметка CWFID из *_annotation.png: 0 = фон, 1 = сорняк, 2 = культура.
-
-    Цвета в файле: красный (255, 0, 0) = сорняк, зелёный (0, 255, 0) = культура
-    (проверено наложением полигонов из yaml).
-    """
-    with Image.open(Path(path)) as im:
-        a = np.asarray(im.convert("RGB"))
-    out = np.zeros(a.shape[:2], dtype=np.uint8)
-    out[(a[..., 0] == 255) & (a[..., 1] == 0) & (a[..., 2] == 0)] = 1
-    out[(a[..., 0] == 0) & (a[..., 1] == 255) & (a[..., 2] == 0)] = 2
-    return out
-
-
 def save_rgb(path, img: np.ndarray) -> None:
     """Сохранить массив uint8 (H, W, 3) или (H, W) в файл."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
