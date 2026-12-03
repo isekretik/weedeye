@@ -4,6 +4,7 @@ numpy>=2.0            # проверено: 2.5.3
 Pillow>=10.0          # проверено: 12.3.0
 matplotlib>=3.8       # проверено: 3.11.2
 pytest>=8.0           # проверено: 9.1.1
+PyYAML>=6.0           # проверено: 6.0.3 (чтение разметки CWFID)
 
 # Только для сравнения с эталонами (src/weeddet/baselines.py, tests/, experiments/):
 opencv-python-headless>=4.9   # проверено: 5.0.0.93
