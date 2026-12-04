@@ -41,3 +41,71 @@ def test_shape_mismatch():
 def test_add_counts_micro_average():
     a, b = (1, 2, 3), (10, 20, 30)
     assert add_counts(a, b) == (11, 22, 33)
+
+
+# ---------------- метрики по объектам ----------------
+from weeddet.metrics import object_prf, object_scores, overlap_matrix, plant_masks
+
+
+def test_plant_masks_polygon_orientation_and_point():
+    shape = (10, 20)
+    ann = [
+        ("weed", [(5, 2), (9, 2), (9, 4), (5, 4)]),   # x: 5..9, y: 2..4
+        ("crop", [(15.0, 7.0)]),                       # одна точка
+    ]
+    m = plant_masks(shape, ann, point_radius=2)
+    assert m[0][3, 7] and not m[0][7, 3]               # (x=7, y=3) внутри; (x=3, y=7) нет
+    assert m[0].sum() >= 12
+    assert m[1][7, 15] and m[1][7, 16] and not m[1][7, 19]
+
+
+def test_overlap_matrix():
+    labels = np.zeros((10, 10), dtype=np.int32)
+    labels[1:4, 1:4] = 1   # 9 пикселей
+    labels[6:9, 6:9] = 2   # 9 пикселей
+    mask = np.zeros((10, 10), dtype=bool)
+    mask[0:5, 0:5] = True  # захватывает весь объект 1
+    ov = overlap_matrix(labels, [mask])
+    assert ov.tolist() == [[9, 0]]
+
+
+def test_object_scores_found_and_correct():
+    labels = np.zeros((20, 20), dtype=np.int32)
+    labels[2:8, 2:8] = 1       # объект 1: 36 пикселей
+    labels[12:18, 12:18] = 2   # объект 2: без размеченного растения
+    plant_a = np.zeros((20, 20), dtype=bool); plant_a[1:9, 1:9] = True      # накрывает объект 1
+    plant_b = np.zeros((20, 20), dtype=bool); plant_b[0:3, 15:20] = True    # пусто
+    s = object_scores(labels, [plant_a, plant_b], min_overlap=10)
+    assert s == {"plants": 2, "found": 1, "objects": 2, "correct": 1}
+
+
+def test_tiny_plant_needs_only_ten_percent_of_its_area():
+    labels = np.zeros((10, 10), dtype=np.int32)
+    labels[2:6, 2:6] = 1
+    tiny = np.zeros((10, 10), dtype=bool); tiny[3:5, 3:5] = True   # 4 пикселя, целиком в объекте
+    s = object_scores(labels, [tiny], min_overlap=100)
+    assert s["found"] == 1                      # нужно min(100, 0.4) = 0.4 пикселя
+    assert s["correct"] == 0                    # но объект «верный» только при перекрытии >= 100
+
+
+def test_merged_object_covers_two_plants():
+    labels = np.zeros((10, 20), dtype=np.int32)
+    labels[:, :] = 1                             # один большой объект
+    a = np.zeros((10, 20), dtype=bool); a[:, :5] = True
+    b = np.zeros((10, 20), dtype=bool); b[:, 15:] = True
+    s = object_scores(labels, [a, b], min_overlap=10)
+    assert s == {"plants": 2, "found": 2, "objects": 1, "correct": 1}
+
+
+def test_no_objects_and_no_plants():
+    labels = np.zeros((5, 5), dtype=np.int32)
+    m = np.ones((5, 5), dtype=bool)
+    assert object_scores(labels, [m]) == {"plants": 1, "found": 0, "objects": 0, "correct": 0}
+    assert object_scores(labels, []) == {"plants": 0, "found": 0, "objects": 0, "correct": 0}
+
+
+def test_object_prf():
+    r = object_prf(plants=10, found=8, objects=5, correct=4)
+    assert r["precision"] == pytest.approx(0.8) and r["recall"] == pytest.approx(0.8)
+    assert r["f1"] == pytest.approx(0.8)
+    assert object_prf(0, 0, 0, 0) == {"precision": 0.0, "recall": 0.0, "f1": 0.0}

@@ -1,0 +1,4 @@
+split,images,plants,objects,precision,recall,f1,count_mae,count_bias
+train,40,335,275,0.869,0.991,0.926,2.3,-1.5
+test,20,159,128,0.906,0.994,0.948,2.45,-1.55
+all,60,494,403,0.881,0.992,0.933,2.35,-1.52
