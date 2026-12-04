@@ -8,6 +8,24 @@ from PIL import Image, ImageDraw
 from .objects import Obj
 
 
+def draw_targets(
+    img_rgb: np.ndarray,
+    targets: Sequence,
+    color: Tuple[int, int, int] = (255, 0, 0),
+    radius: int = 14,
+) -> np.ndarray:
+    """Вернуть копию снимка с метками целей: круг с крестом и номером маршрута."""
+    im = Image.fromarray(img_rgb.copy())
+    d = ImageDraw.Draw(im)
+    for t in targets:
+        x, y = t.x, t.y
+        d.ellipse([x - radius, y - radius, x + radius, y + radius], outline=color, width=3)
+        d.line([x - radius - 6, y, x + radius + 6, y], fill=color, width=2)
+        d.line([x, y - radius - 6, x, y + radius + 6], fill=color, width=2)
+        d.text((x + radius + 4, y - radius - 4), str(t.order), fill=(255, 255, 0))
+    return np.asarray(im)
+
+
 def draw_boxes(
     img_rgb: np.ndarray,
     objects: Sequence[Obj],
