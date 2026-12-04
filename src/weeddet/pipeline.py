@@ -28,10 +28,9 @@ def detect(
     img_rgb: np.ndarray,
     min_area: int = DEFAULT_MIN_AREA,
     connectivity: int = 8,
-    fast_hist: bool = False,
 ) -> Detection:
     """Выделить и посчитать растения на RGB-снимке (H, W, 3) uint8."""
-    mask, thr, _ = segment_vegetation(img_rgb, fast_hist=fast_hist)
+    mask, thr, _ = segment_vegetation(img_rgb)
     labels, n = label_dsu(mask, connectivity)
     objects = extract_objects(labels, n)
     kept = filter_by_area(objects, min_area)

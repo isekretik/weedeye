@@ -39,7 +39,7 @@ def main(cwfid_dir: Path) -> None:
 
         t0 = time.perf_counter()
         u8 = to_uint8(exg(img))
-        t = otsu_threshold(u8)  # собственная гистограмма (без np.bincount)
+        t = otsu_threshold(u8)  # гистограмма и порог: собственные
         pred = binarize(u8, t)
         dt = time.perf_counter() - t0
 

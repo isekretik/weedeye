@@ -16,26 +16,14 @@ import numpy as np
 LEVELS = 256
 
 
-def histogram_py(values, levels: int = LEVELS) -> List[int]:
-    """Гистограмма обычным циклом (эталонная «ручная» реализация), O(N)."""
+def histogram(values: np.ndarray, levels: int = LEVELS) -> List[int]:
+    """Гистограмма uint8-массива собственным циклом Python, O(N)."""
+    if values.dtype != np.uint8:
+        raise ValueError("Ожидается массив uint8 (см. exg.to_uint8)")
     hist = [0] * levels
     for v in values.ravel().tolist():
         hist[v] += 1
     return hist
-
-
-def histogram(values: np.ndarray, levels: int = LEVELS, fast: bool = False) -> List[int]:
-    """Гистограмма uint8-массива.
-
-    fast=False (по умолчанию) — собственный цикл Python, без готовых функций.
-    fast=True — то же самое через np.bincount; только для ускорения
-    экспериментов и сравнения. Тесты проверяют, что результаты совпадают.
-    """
-    if values.dtype != np.uint8:
-        raise ValueError("Ожидается массив uint8 (см. exg.to_uint8)")
-    if not fast:
-        return histogram_py(values, levels)
-    return np.bincount(values.ravel(), minlength=levels).tolist()
 
 
 def otsu_from_hist(hist: Sequence[int]) -> int:
@@ -76,9 +64,9 @@ def otsu_from_hist(hist: Sequence[int]) -> int:
     return best_t
 
 
-def otsu_threshold(img_u8: np.ndarray, fast_hist: bool = False) -> int:
+def otsu_threshold(img_u8: np.ndarray) -> int:
     """Порог Оцу для uint8-изображения."""
-    return otsu_from_hist(histogram(img_u8, fast=fast_hist))
+    return otsu_from_hist(histogram(img_u8))
 
 
 def binarize(img_u8: np.ndarray, threshold: int) -> np.ndarray:
@@ -86,11 +74,11 @@ def binarize(img_u8: np.ndarray, threshold: int) -> np.ndarray:
     return img_u8 > threshold
 
 
-def segment_vegetation(img_rgb: np.ndarray, fast_hist: bool = False):
+def segment_vegetation(img_rgb: np.ndarray):
     """Пайплайн ExG -> нормировка -> Оцу. Возвращает (маска bool, порог, карта ExG)."""
     from .exg import exg, to_uint8
 
     index_map = exg(img_rgb)
     u8 = to_uint8(index_map)
-    t = otsu_threshold(u8, fast_hist=fast_hist)
+    t = otsu_threshold(u8)
     return binarize(u8, t), t, index_map

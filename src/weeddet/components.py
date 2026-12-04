@@ -11,9 +11,6 @@
 
 Сложность: O(N * alpha(N)) по времени, где N = H * W — число пикселей
 (на практике почти линейно); память O(N) (parent, rank, метки).
-
-Для сравнения есть вариант на поиске в ширину (label_bfs). Он не использует
-готовых очередей: стек и «очередь» — обычный список с индексом. O(N), O(N).
 """
 
 from typing import Tuple
@@ -26,10 +23,6 @@ from .dsu import DSU
 _NEIGHBORS_PAST_4 = ((0, -1), (-1, 0))
 _NEIGHBORS_PAST_8 = ((0, -1), (-1, -1), (-1, 0), (-1, 1))
 
-# все соседи — для BFS
-_NEIGHBORS_ALL_4 = ((0, -1), (0, 1), (-1, 0), (1, 0))
-_NEIGHBORS_ALL_8 = _NEIGHBORS_ALL_4 + ((-1, -1), (-1, 1), (1, -1), (1, 1))
-
 
 def _check(mask: np.ndarray, connectivity: int):
     if mask.ndim != 2:
@@ -38,12 +31,7 @@ def _check(mask: np.ndarray, connectivity: int):
         raise ValueError("connectivity должна быть 4 или 8")
 
 
-def label_dsu(
-    mask: np.ndarray,
-    connectivity: int = 8,
-    compress: bool = True,
-    by_rank: bool = True,
-) -> Tuple[np.ndarray, int]:
+def label_dsu(mask: np.ndarray, connectivity: int = 8) -> Tuple[np.ndarray, int]:
     """Разметить компоненты связности через DSU.
 
     Возвращает (labels, n): labels — int32 (H, W), 0 = фон, 1..n = номер
@@ -54,7 +42,7 @@ def label_dsu(
     nb = _NEIGHBORS_PAST_8 if connectivity == 8 else _NEIGHBORS_PAST_4
     fg = mask.astype(bool).tolist()  # список списков: быстрее, чем индексация numpy в цикле
 
-    dsu = DSU(h * w, compress=compress, by_rank=by_rank)
+    dsu = DSU(h * w)
     union = dsu.union
 
     for r in range(h):
@@ -88,30 +76,3 @@ def label_dsu(
                 root_label[root] = lab
             labels[r, c] = lab
     return labels, n
-
-
-def label_bfs(mask: np.ndarray, connectivity: int = 8) -> Tuple[np.ndarray, int]:
-    """Разметка компонент поиском в ширину (эталон для сравнения с DSU)."""
-    _check(mask, connectivity)
-    h, w = mask.shape
-    nb = _NEIGHBORS_ALL_8 if connectivity == 8 else _NEIGHBORS_ALL_4
-    fg = mask.astype(bool).tolist()
-    lab = [[0] * w for _ in range(h)]
-    n = 0
-    for r0 in range(h):
-        for c0 in range(w):
-            if not fg[r0][c0] or lab[r0][c0]:
-                continue
-            n += 1
-            lab[r0][c0] = n
-            queue = [(r0, c0)]
-            head = 0  # «очередь» на списке: индекс головы вместо pop(0)
-            while head < len(queue):
-                r, c = queue[head]
-                head += 1
-                for dr, dc in nb:
-                    rr, cc = r + dr, c + dc
-                    if 0 <= rr < h and 0 <= cc < w and fg[rr][cc] and not lab[rr][cc]:
-                        lab[rr][cc] = n
-                        queue.append((rr, cc))
-    return np.array(lab, dtype=np.int32), n

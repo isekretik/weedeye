@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from weeddet.baselines import label_cv2, label_scipy
-from weeddet.components import label_bfs, label_dsu
+from weeddet.components import label_dsu
 from weeddet.otsu import segment_vegetation
 from weeddet.synthetic import make_scene
 
@@ -66,13 +66,11 @@ def test_bad_arguments():
         label_dsu(np.zeros((3, 3, 3), dtype=bool))
     with pytest.raises(ValueError):
         label_dsu(np.zeros((3, 3), dtype=bool), connectivity=6)
-    with pytest.raises(ValueError):
-        label_bfs(np.zeros((3, 3), dtype=bool), connectivity=5)
 
 
 @pytest.mark.parametrize("connectivity", [4, 8])
 @pytest.mark.parametrize("seed", range(6))
-def test_random_masks_match_all_references(seed, connectivity):
+def test_random_masks_match_libraries(seed, connectivity):
     rng = np.random.default_rng(seed)
     density = [0.2, 0.4, 0.55][seed % 3]
     m = rng.random((40, 55)) < density
@@ -80,7 +78,6 @@ def test_random_masks_match_all_references(seed, connectivity):
     for ref_lab, ref_n in (
         label_scipy(m, connectivity),
         label_cv2(m, connectivity),
-        label_bfs(m, connectivity),
     ):
         assert n == ref_n
         assert same_partition(mine, ref_lab)
@@ -93,14 +90,6 @@ def test_dsu_labels_equal_scipy_exactly(connectivity):
     mine, _ = label_dsu(m, connectivity)
     ref, _ = label_scipy(m, connectivity)
     assert np.array_equal(mine, ref)
-
-
-@pytest.mark.parametrize("compress,by_rank", [(False, False), (True, False), (False, True), (True, True)])
-def test_optimizations_do_not_change_result(compress, by_rank):
-    m = np.random.default_rng(3).random((35, 35)) < 0.5
-    base, n0 = label_dsu(m, 8, compress=True, by_rank=True)
-    lab, n = label_dsu(m, 8, compress=compress, by_rank=by_rank)
-    assert n == n0 and np.array_equal(lab, base)
 
 
 @pytest.mark.parametrize("seed", range(5))

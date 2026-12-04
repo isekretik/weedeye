@@ -1,4 +1,4 @@
 Python 3.13.18, NumPy 2.5.3, OpenCV 5.0.0, SciPy 1.18.1, scikit-image 0.26.0
 Платформа: Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39, процессор: x86_64
-Наклоны (часть A): {'exg_s': 1.1542740122563258, 'otsu_s': 0.9092146848284285, 'dsu_s': 1.0194115664214622, 'objects_s': 1.0739726179221132, 'total_s': 1.041840518227075}
-Совпадения (часть B, из 60): {'otsu_vs_opencv': 60, 'otsu_vs_skimage': 60, 'otsu_bincount_vs_loop': 60, 'cc_vs_scipy': 60, 'cc_vs_opencv': 60}
+Наклоны (часть A): {'exg_s': 1.2012558473694923, 'otsu_s': 0.9919029757837473, 'dsu_s': 1.033528563000794, 'objects_s': 1.093460835935541, 'total_s': 1.0463083017160955}
+Совпадения (часть B, из 60): {'otsu_vs_opencv': 60, 'otsu_vs_skimage': 60, 'cc_vs_scipy': 60, 'cc_vs_opencv': 60}

@@ -7,11 +7,12 @@ from weeddet.otsu import binarize, histogram, otsu_from_hist, otsu_threshold
 from weeddet.synthetic import make_scene
 
 
-def test_histogram_fast_equals_loop():
+def test_histogram_counts_every_pixel():
     rng = np.random.default_rng(1)
     a = rng.integers(0, 256, size=(30, 40), dtype=np.uint8)
-    assert histogram(a, fast=True) == histogram(a, fast=False)
-    assert sum(histogram(a)) == a.size
+    h = histogram(a)
+    assert sum(h) == a.size and len(h) == 256
+    assert h == np.bincount(a.ravel(), minlength=256).tolist()  # сверка с готовой функцией
 
 
 def test_bimodal_threshold_between_modes():

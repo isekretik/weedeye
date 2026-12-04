@@ -5,8 +5,7 @@
     для каждого размера отдельно замеряются шаги конвейера. Если время
     линейно по числу пикселей N, наклон в логарифмических осях равен 1.
 Часть B. Сравнение с библиотечными реализациями на всех снимках CWFID.
-    Порог Оцу: собственный (цикл Python), собственный с np.bincount, OpenCV,
-    scikit-image. Компоненты связности: собственная DSU, SciPy, OpenCV.
+    Порог Оцу: собственный (цикл Python), OpenCV, scikit-image. Компоненты связности: собственная DSU, SciPy, OpenCV.
     Для каждой пары проверяется совпадение результата, измеряется время.
 
 Запуск из корня репозитория:
@@ -87,18 +86,15 @@ def slope(ns, ts):
 
 def part_b(cwfid_dir: Path) -> list:
     images = sorted((cwfid_dir / "images").glob("*_image.png"))
-    names = ["otsu_own", "otsu_own_bincount", "otsu_opencv", "otsu_skimage", "cc_own_dsu", "cc_scipy", "cc_opencv"]
+    names = ["otsu_own", "otsu_opencv", "otsu_skimage", "cc_own_dsu", "cc_scipy", "cc_opencv"]
     times = {k: [] for k in names}
-    agree = {"otsu_vs_opencv": 0, "otsu_vs_skimage": 0, "otsu_bincount_vs_loop": 0,
-             "cc_vs_scipy": 0, "cc_vs_opencv": 0}
+    agree = {"otsu_vs_opencv": 0, "otsu_vs_skimage": 0, "cc_vs_scipy": 0, "cc_vs_opencv": 0}
     max_thr_diff = 0
     for idx, p in enumerate(images, start=1):
         u8 = to_uint8(exg(load_rgb(p)))
         t, thr = timeit(lambda: otsu_threshold(u8)); times["otsu_own"].append(t)
-        t, thr_b = timeit(lambda: otsu_threshold(u8, fast_hist=True)); times["otsu_own_bincount"].append(t)
         t, thr_c = timeit(lambda: otsu_cv2(u8)); times["otsu_opencv"].append(t)
         t, thr_s = timeit(lambda: otsu_skimage(u8)); times["otsu_skimage"].append(t)
-        agree["otsu_bincount_vs_loop"] += thr == thr_b
         agree["otsu_vs_opencv"] += abs(thr - thr_c) <= 1
         agree["otsu_vs_skimage"] += abs(thr - thr_s) <= 1
         max_thr_diff = max(max_thr_diff, abs(thr - thr_c), abs(thr - thr_s))
